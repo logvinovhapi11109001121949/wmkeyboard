@@ -85,10 +85,10 @@ object FairyTale {
                 bits += 8
                 while (bits >= BITS_PER_WORD) {
                     bits -= BITS_PER_WORD
-                    append(' ').append(DICTIONARY[acc shr bits and 0xFFL toInt()])
+                    append(' ').append(DICTIONARY[((acc shr bits) and 0xFFL).toInt()])
                 }
             }
-            if (bits > 0) append(' ').append(DICTIONARY[acc shl BITS_PER_WORD - bits and 0xFFL toInt()])
+            if (bits > 0) append(' ').append(DICTIONARY[((acc shl BITS_PER_WORD - bits) and 0xFFL).toInt()])
             append(' ').append(TAIL)
         }
     }
@@ -110,7 +110,7 @@ object FairyTale {
             bits += BITS_PER_WORD
             while (bits >= 8) {
                 bits -= 8
-                bytes.add((acc shr bits and 0xFFL).toByte())
+                bytes.add(((acc shr bits) and 0xFFL).toByte())
             }
         }
         if (bytes.size < IV_BYTES + TAG_BITS / 8) return null

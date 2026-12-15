@@ -31,3 +31,36 @@ val keeps = tasks.register("nativeGateKeeps", NativeKeepsTask::class.java) {
 extensions.getByType(ApplicationAndroidComponentsExtension::class.java).onVariants { variant ->
     variant.proguardFiles.add(keeps.flatMap { it.outputFile })
 }
+
+// ---- LIGHT FORK (branch `light`) -------------------------------------------
+// Private EN/RU offline build: keep the repository whole, keep the APK light.
+// At configuration time this reads the real asset tree and keeps out of the APK
+// everything a two-language keyboard does not use:
+//   - all layouts whose language token is not en/ru (4,000+ of the 4,120 files,
+//     ~75 MB: only en.wmlayout.json, ru.wmlayout.json and their variants stay);
+//   - whole directories no longer used here: Bangla phonetic tables (avro),
+//     Indic varnam transliteration, dynamic stickers, Hebrew nikud, Lua plugin
+//     templates, calendar holidays, the remote settings sync and the legacy
+//     input_methods web assets.
+// Ant-style globs relative to the assets srcDir, via sourceSets excludes.
+plugins.withId("com.android.application") {
+    val layoutsDir = java.io.File(project.projectDir, "src/main/assets/layouts")
+    val keepPrefixes = setOf("en", "ru")
+    val layoutExcludes: List<String> = layoutsDir.listFiles().orEmpty()
+        .map { it.name }
+        .map { it.substringBefore('_').substringBefore('.') }
+        .distinct()
+        .filterNot { it in keepPrefixes }
+        .map { "layouts/$it*" }
+    val dirExcludes = listOf(
+        "dynstickers/**", "varnam/**", "avro/**", "holidays/**",
+        "input_methods/**", "remote/**", "plugin-templates/**", "nikud/**",
+    )
+    extensions.configure(ApplicationExtension::class.java) {
+        sourceSets {
+            getByName("main") {
+                assets.excludes += (layoutExcludes + dirExcludes)
+            }
+        }
+    }
+}
